@@ -5,7 +5,9 @@ import com.hotelhub.model.Money;
 import com.hotelhub.model.Room;
 import com.hotelhub.pricing.PricingService;
 
+import java.time.LocalDate;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 public final class Booking {
     private final long id;
@@ -15,6 +17,7 @@ public final class Booking {
     private final Set<Extra> extras;
     private final String specialRequests;
     private final Money total;
+    private BookingState state = new PendingState();
 
     Booking(long id, Guest guest, Room room, DateRange dates, Set<Extra> extras,
             String specialRequests, PricingService pricing) {
@@ -40,6 +43,39 @@ public final class Booking {
         this.extras = Set.copyOf(extras);
         this.specialRequests = specialRequests;
         this.total = pricing.calculateTotal(room, dates, guest.getMembership(), this.extras);
+    }
+
+    public String getStatus() {
+        return state.status();
+    }
+
+    public boolean blocksAvailability() {
+        return state.blocksAvailability();
+    }
+
+    // Only the eligible state invokes the financial operation.
+    void pay(BooleanSupplier charge) {
+        state = state.pay(charge);
+    }
+
+    void cancel(BooleanSupplier refund) {
+        state = state.cancel(refund);
+    }
+
+    public void cancel() {
+        cancel(null);
+    }
+
+    public void checkIn(LocalDate today) {
+        state = state.checkIn(room, dates.getCheckIn(), today);
+    }
+
+    public void checkOut() {
+        state = state.checkOut(room);
+    }
+
+    public void markNoShow(LocalDate today) {
+        state = state.markNoShow(dates.getCheckIn(), today);
     }
 
     public Money getTotal() {

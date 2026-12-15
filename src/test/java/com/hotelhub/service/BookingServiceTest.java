@@ -25,7 +25,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,7 +46,8 @@ class BookingServiceTest {
             "SUITE", new SuiteRoomCreator()
     )).load());
     private final PricingService pricing = Main.createPricingService();
-    private final BookingService service = new BookingService(bookings, rooms, pricing);
+    private final Clock clock = Clock.fixed(Instant.parse("2025-03-10T12:00:00Z"), ZoneOffset.UTC);
+    private final BookingService service = new BookingService(bookings, rooms, pricing, clock);
 
     @Test
     void l1RejectsMarch12To14WithoutChangingStoredBookings() {
@@ -89,7 +93,7 @@ class BookingServiceTest {
     @EnumSource(value = RoomStatus.class, names = {"AVAILABLE", "DIRTY", "OCCUPIED"})
     void reservesWithoutChangingPhysicalStatus(RoomStatus status) {
         Room room = new DoubleRoom(201, status);
-        BookingService local = new BookingService(bookings, new InMemoryRoomRepository(List.of(room)), pricing);
+        BookingService local = new BookingService(bookings, new InMemoryRoomRepository(List.of(room)), pricing, clock);
         local.createBooking(guest, 201, start, end);
         local.createBooking(guest, 201, end.plusDays(1), end.plusDays(3));
         assertEquals(status, room.getStatus());

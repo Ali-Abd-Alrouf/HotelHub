@@ -17,6 +17,7 @@ import com.hotelhub.rooms.SingleRoomCreator;
 import com.hotelhub.rooms.SuiteRoomCreator;
 import com.hotelhub.service.BookingService;
 
+import java.time.Clock;
 import java.util.Locale;
 import java.util.Map;
 
@@ -42,7 +43,7 @@ public class Main {
         var rooms = new InMemoryRoomRepository(loader.load());
         var bookings = new InMemoryBookingRepository();
         var pricing = createPricingService();
-        var bookingService = new BookingService(bookings, rooms, pricing);
+        var bookingService = new BookingService(bookings, rooms, pricing, Clock.systemDefaultZone());
 
         System.out.println("HotelHub - Hotel Booking System");
         for (Room room : rooms.findAll()) {
