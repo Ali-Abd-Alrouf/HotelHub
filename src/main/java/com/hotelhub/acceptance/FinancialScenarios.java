@@ -21,16 +21,16 @@ final class FinancialScenarios {
     List<ScenarioResult> pricing() {
         return List.of(
                 evaluate("P1", "Standard single", "174.00 USD",
-                        () -> usd(new ScenarioFixture(date(3, 10)).p1().getTotal())),
+                        () -> usd(Main.createScenario(date(3, 10)).p1().getTotal())),
                 evaluate("P2", "Silver double with bed", "231.42 USD", () -> {
-                    silver = new ScenarioFixture(date(11, 5));
+                    silver = Main.createScenario(date(11, 5));
                     original = silver.book(guest(SILVER, null), 201, date(11, 5), date(11, 7), EXTRA_BED);
                     return usd(original.getTotal());
                 }),
                 evaluate("P3", "Gold summer suite", "1702.56 USD",
-                        () -> usd(new ScenarioFixture(date(7, 1)).p3().getTotal())),
+                        () -> usd(Main.createScenario(date(7, 1)).p3().getTotal())),
                 evaluate("P4", "Ramadan double", "266.22 USD", () -> {
-                    var fixture = new ScenarioFixture(date(2, 15));
+                    var fixture = Main.createScenario(date(2, 15));
                     fixture.pricing.setPolicy(Main.RAMADAN_OFFER);
                     return usd(fixture.book(guest(REGULAR, null), 201, date(2, 15), date(2, 18)).getTotal());
                 }),
@@ -44,7 +44,7 @@ final class FinancialScenarios {
     List<ScenarioResult> payments() {
         return List.of(
                 evaluate("Y1", "PayFast payment", "PayFast 174.00 USD, CONFIRMED", () -> {
-                    var fixture = new ScenarioFixture(date(3, 10));
+                    var fixture = Main.createScenario(date(3, 10));
                     return pay(fixture, fixture.p1());
                 }),
                 evaluate("Y2", "GlobalPay limit",
@@ -66,7 +66,7 @@ final class FinancialScenarios {
     }
 
     private String decline() {
-        retry = new ScenarioFixture(date(11, 1));
+        retry = Main.createScenario(date(11, 1));
         suite = retry.book(guest(REGULAR, null), 301, date(11, 1), date(11, 21));
         retry.service.selectGateway("GlobalPay");
         try {
@@ -83,11 +83,11 @@ final class FinancialScenarios {
                 evaluate("R2", "Four days before", "87.00 USD, CANCELLED", () -> refundP1(6)),
                 evaluate("R3", "One day before", "0.00 USD, CANCELLED", () -> refundP1(9)),
                 evaluate("R4", "Gold one day before", "1702.56 USD, CANCELLED", () -> {
-                    var fixture = new ScenarioFixture(date(6, 30));
+                    var fixture = Main.createScenario(date(6, 30));
                     return paidCancellation(fixture, fixture.p3());
                 }),
                 evaluate("R5", "Unpaid cancellation", "PENDING -> CANCELLED, paid=false, refund=0.00 USD", () -> {
-                    var fixture = new ScenarioFixture(date(3, 1));
+                    var fixture = Main.createScenario(date(3, 1));
                     Booking booking = fixture.p1();
                     String before = booking.getStatus();
                     fixture.cancel(booking);
@@ -98,7 +98,7 @@ final class FinancialScenarios {
     }
 
     private String refundP1(int day) {
-        var fixture = new ScenarioFixture(date(3, day));
+        var fixture = Main.createScenario(date(3, day));
         return paidCancellation(fixture, fixture.p1());
     }
 

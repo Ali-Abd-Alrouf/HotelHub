@@ -10,6 +10,7 @@ import com.hotelhub.events.BookingEvent.Action;
 import com.hotelhub.model.Email;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.InvalidEmailException;
+import com.hotelhub.ui.Main;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +52,7 @@ final class LifecycleScenarios {
     }
 
     private ScenarioFixture march10() {
-        return new ScenarioFixture(date(3, 10));
+        return Main.createScenario(date(3, 10));
     }
 
     private Booking reserve(ScenarioFixture fixture, int room, int start, int end) {
@@ -175,7 +176,7 @@ final class LifecycleScenarios {
     }
 
     private String refusedUndo() {
-        var fixture = new ScenarioFixture(date(3, 1));
+        var fixture = Main.createScenario(date(3, 1));
         Booking booking = fixture.p1();
         fixture.service.pay(booking.getId());
         fixture.cancel(booking);

@@ -1,6 +1,7 @@
 package com.hotelhub.ui;
 
 import com.hotelhub.acceptance.AcceptanceScenarioRunner;
+import com.hotelhub.acceptance.ScenarioFixture;
 import com.hotelhub.booking.Extra;
 import com.hotelhub.booking.PaymentService;
 import com.hotelhub.booking.RefundService;
@@ -40,10 +41,14 @@ import com.hotelhub.service.BookingService;
 import com.thirdparty.GlobalPayGateway;
 import com.thirdparty.PayFastClient;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -113,6 +118,22 @@ public class Main {
         ));
 
         return new InMemoryRoomRepository(loader.load());
+    }
+
+    public static ScenarioFixture createScenario(LocalDate today) {
+        Clock clock = Clock.fixed(today.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+        var rooms = loadRooms();
+        BookingRepository bookings = new InMemoryBookingRepository();
+        var pricing = createPricingService();
+        var payments = createPaymentService();
+        var audit = new AuditLog();
+        var housekeeping = new Housekeeping(rooms, new InMemoryCleaningTaskRepository());
+        var notifications = new ByteArrayOutputStream();
+        var output = new PrintStream(notifications, true, StandardCharsets.UTF_8);
+        var service = createBookingService(bookings, rooms, pricing, clock, housekeeping, audit,
+                payments, output, System.err);
+        return new ScenarioFixture(rooms, bookings, pricing, payments, audit, housekeeping,
+                notifications, service, new CommandHistory(audit, clock));
     }
 
     public static ConsoleApplication createConsole(InputStream source, PrintStream out, PrintStream errors,
