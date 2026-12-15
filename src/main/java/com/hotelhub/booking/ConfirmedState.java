@@ -15,7 +15,7 @@ final class ConfirmedState extends BookingState {
         if (refund == null || !refund.getAsBoolean()) {
             throw new InvalidStateTransitionException("cancel", status(), "refund handling incomplete");
         }
-        return new CancelledState();
+        return new CancelledState(this);
     }
 
     @Override
@@ -27,7 +27,7 @@ final class ConfirmedState extends BookingState {
             throw new InvalidStateTransitionException("check in", status(), "room is " + room.getStatus());
         }
         room.checkIn();
-        return new CheckedInState();
+        return new CheckedInState(this, room.getVisit());
     }
 
     @Override

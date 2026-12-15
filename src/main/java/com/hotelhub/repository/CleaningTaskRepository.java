@@ -8,6 +8,7 @@ import java.util.UUID;
 
 public interface CleaningTaskRepository {
     void add(CleaningTask task);
+    void removePending(CleaningTask task);
     Optional<CleaningTask> findById(UUID id);
     List<CleaningTask> findAll();
 }

@@ -1,6 +1,7 @@
 package com.hotelhub.repository;
 
 import com.hotelhub.events.CleaningTask;
+import com.hotelhub.events.CleaningTaskException;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +15,13 @@ public final class InMemoryCleaningTaskRepository implements CleaningTaskReposit
     @Override
     public void add(CleaningTask task) {
         tasks.putIfAbsent(task.getId(), task);
+    }
+
+    @Override
+    public void removePending(CleaningTask task) {
+        if (task.isCompleted() || !tasks.remove(task.getId(), task)) {
+            throw new CleaningTaskException("Cannot remove completed or missing task " + task.getId());
+        }
     }
 
     @Override

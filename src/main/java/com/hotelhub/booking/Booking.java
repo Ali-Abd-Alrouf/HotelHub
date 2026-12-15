@@ -9,6 +9,7 @@ import com.hotelhub.pricing.PricingService;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class Booking {
@@ -73,7 +74,7 @@ public final class Booking {
         return Optional.ofNullable(receipt);
     }
 
-    void cancel(Supplier<Money> refund) {
+    UUID cancel(Supplier<Money> refund) {
         state = state.cancel(refund == null ? null : () -> {
             Money amount = refund.get();
             if (amount == null) {
@@ -82,6 +83,7 @@ public final class Booking {
             refundedAmount = amount;
             return true;
         });
+        return state.id;
     }
 
     public Money getRefundedAmount() {
@@ -92,12 +94,52 @@ public final class Booking {
         return refundedAmount.amount().signum() > 0;
     }
 
-    public void checkIn(LocalDate today) {
+    public UUID checkIn(LocalDate today) {
         state = state.checkIn(room, dates.getCheckIn(), today);
+        return state.id;
     }
 
-    public void checkOut() {
+    public UUID checkOut() {
         state = state.checkOut(room);
+        return state.id;
+    }
+
+    public void requireCurrentState(UUID expected) {
+        if (!state.id.equals(expected)) {
+            throw new InvalidBookingException("Booking " + id + " has changed since the command");
+        }
+    }
+
+    public void requireRemovable() {
+        state.requireRemovable();
+    }
+
+    public void undoCheckIn(UUID expected) {
+        requireCurrentState(expected);
+        state = state.undoCheckIn(room);
+    }
+
+    public void validateCheckoutUndo(UUID expected) {
+        requireCurrentState(expected);
+        state.validateCheckoutUndo(room);
+    }
+
+    public void undoCheckOut(UUID expected) {
+        validateCheckoutUndo(expected);
+        state = state.undoCheckOut(room);
+    }
+
+    public void validateCancellationUndo(UUID expected) {
+        requireCurrentState(expected);
+        if (hasPositiveRefund()) {
+            throw new InvalidBookingException("Cannot undo cancellation because a refund has already been issued");
+        }
+    }
+
+    public UUID undoCancellation(UUID expected) {
+        validateCancellationUndo(expected);
+        state = state.undoCancellation();
+        return state.id;
     }
 
     public void markNoShow(LocalDate today) {

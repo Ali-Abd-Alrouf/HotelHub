@@ -41,6 +41,15 @@ public final class Housekeeping implements BookingListener {
         return tasks.findById(id).orElseThrow(() -> new CleaningTaskException("Unknown cleaning task " + id));
     }
 
+    public void withdrawCheckoutTask(UUID id, long bookingId, Room room) {
+        CleaningTask task = findTask(id);
+        if (task.getBookingId() != bookingId || registeredRoom(task.getRoomNumber()) != room
+                || room.getStatus() != RoomStatus.DIRTY || task.isCompleted()) {
+            throw new CleaningTaskException("Checkout no longer has a matching pending task for this room");
+        }
+        tasks.removePending(task);
+    }
+
     public void completeTask(UUID id) {
         CleaningTask task = findTask(id);
         task.complete(registeredRoom(task.getRoomNumber()));
