@@ -11,6 +11,11 @@ final class ConfirmedState extends BookingState {
     }
 
     @Override
+    boolean countsForRevenue() {
+        return true;
+    }
+
+    @Override
     BookingState cancel(BooleanSupplier refund) {
         if (refund == null || !refund.getAsBoolean()) {
             throw new InvalidStateTransitionException("cancel", status(), "refund handling incomplete");

@@ -14,6 +14,11 @@ final class CheckedInState extends BookingState {
     }
 
     @Override
+    boolean countsForRevenue() {
+        return true;
+    }
+
+    @Override
     BookingState undoCheckIn(Room room) {
         room.undoCheckIn(visit);
         return previous;

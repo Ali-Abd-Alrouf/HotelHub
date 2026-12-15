@@ -58,6 +58,14 @@ public final class Booking {
         return state.blocksAvailability();
     }
 
+    public boolean countsForOccupancy() {
+        return state.countsForOccupancy();
+    }
+
+    public boolean countsForRevenue() {
+        return state.countsForRevenue();
+    }
+
     // Only the eligible state invokes the financial operation.
     void pay(Supplier<PaymentReceipt> charge) {
         state = state.pay(() -> {
