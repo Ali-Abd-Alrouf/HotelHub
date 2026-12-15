@@ -49,6 +49,10 @@ public final class Booking {
         return state.status();
     }
 
+    public boolean blocksAvailability() {
+        return state.blocksAvailability();
+    }
+
     // Only the eligible state invokes the financial operation.
     void pay(BooleanSupplier charge) {
         state = state.pay(charge);

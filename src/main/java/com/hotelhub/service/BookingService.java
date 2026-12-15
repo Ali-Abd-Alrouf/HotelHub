@@ -78,6 +78,7 @@ public class BookingService {
         int number = requested.getRoom().getNumber();
         for (Booking existing : bookings.findAll()) {
             if (existing.getRoom().getNumber() == number
+                    && existing.blocksAvailability()
                     && existing.getDates().overlaps(requested.getDates())) {
                 throw new RoomNotAvailableException(number, "already reserved for overlapping dates");
             }

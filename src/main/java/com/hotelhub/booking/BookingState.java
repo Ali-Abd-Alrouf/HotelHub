@@ -16,6 +16,10 @@ abstract class BookingState {
         return status;
     }
 
+    boolean blocksAvailability() {
+        return true;
+    }
+
     BookingState pay(BooleanSupplier charge) {
         throw rejected("pay");
     }
