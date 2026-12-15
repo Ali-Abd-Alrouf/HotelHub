@@ -1,5 +1,6 @@
 package com.hotelhub.ui;
 
+import com.hotelhub.acceptance.AcceptanceScenarioRunner;
 import com.hotelhub.booking.Extra;
 import com.hotelhub.booking.PaymentService;
 import com.hotelhub.booking.RefundService;
@@ -136,6 +137,7 @@ public class Main {
         var manager = new ManagerMenu(input, out, pricing, policies, payments, audit,
                 new MonthlyReportService(bookings, rooms), new MonthlyReportPrinter(formatter),
                 new MonthlyReportExporter(formatter), directory);
-        return new ConsoleApplication(input, out, receptionist, new HousekeepingMenu(input, out, housekeeping), manager);
+        return new ConsoleApplication(input, out, receptionist, new HousekeepingMenu(input, out, housekeeping),
+                manager, new AcceptanceScenarioRunner());
     }
 }
