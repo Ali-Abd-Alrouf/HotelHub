@@ -88,7 +88,7 @@ public class Main {
                 createPaymentService(), System.out, System.err);
     }
 
-    private static BookingService createBookingService(BookingRepository bookings, RoomRepository rooms,
+    public static BookingService createBookingService(BookingRepository bookings, RoomRepository rooms,
             PricingService pricing, Clock clock, Housekeeping housekeeping, AuditLog audit,
             PaymentService payments, PrintStream output, PrintStream errors) {
         var events = new BookingEvents(errors);
@@ -104,15 +104,19 @@ public class Main {
         createConsole(System.in, System.out, System.err, Clock.systemDefaultZone(), Path.of(".")).run();
     }
 
-    public static ConsoleApplication createConsole(InputStream source, PrintStream out, PrintStream errors,
-                                                    Clock clock, Path directory) {
+    public static RoomRepository loadRooms() {
         RoomLoader loader = new RoomLoader(Map.of(
                 "SINGLE", new SingleRoomCreator(),
                 "DOUBLE", new DoubleRoomCreator(),
                 "SUITE", new SuiteRoomCreator()
         ));
 
-        var rooms = new InMemoryRoomRepository(loader.load());
+        return new InMemoryRoomRepository(loader.load());
+    }
+
+    public static ConsoleApplication createConsole(InputStream source, PrintStream out, PrintStream errors,
+                                                    Clock clock, Path directory) {
+        var rooms = loadRooms();
         var bookings = new InMemoryBookingRepository();
         var pricing = createPricingService();
         var payments = createPaymentService();
