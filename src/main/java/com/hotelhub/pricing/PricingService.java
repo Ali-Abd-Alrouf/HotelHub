@@ -22,6 +22,10 @@ public final class PricingService {
         setPolicy(initialPolicy);
     }
 
+    public PricingPolicy activePolicy() {
+        return activePolicy;
+    }
+
     public void setPolicy(PricingPolicy policy) {
         activePolicy = Objects.requireNonNull(policy, "Pricing policy is required");
     }
