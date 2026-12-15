@@ -4,6 +4,9 @@ import com.hotelhub.payment.PaymentException;
 import com.hotelhub.payment.PaymentGateway;
 import com.hotelhub.payment.PaymentReceipt;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class PaymentService {
@@ -11,8 +14,12 @@ public final class PaymentService {
     private PaymentGateway active;
 
     public PaymentService(Map<String, PaymentGateway> gateways, String initialGateway) {
-        this.gateways = Map.copyOf(gateways);
+        this.gateways = Collections.unmodifiableMap(new LinkedHashMap<>(gateways));
         selectGateway(initialGateway);
+    }
+
+    public List<String> gatewayNames() {
+        return List.copyOf(gateways.keySet());
     }
 
     public String activeGatewayName() {

@@ -14,6 +14,8 @@ import java.util.Scanner;
 import java.util.function.IntConsumer;
 
 final class ConsoleInput {
+    static final class EndOfInput extends RuntimeException {}
+
     private final Scanner reader;
     private final PrintStream output;
 
@@ -49,6 +51,12 @@ final class ConsoleInput {
     String line(String prompt) {
         output.print(prompt + ": ");
         output.flush();
+        if (!reader.hasNextLine()) {
+            if (reader.ioException() != null) {
+                output.println("Input error: " + reader.ioException().getMessage());
+            }
+            throw new EndOfInput();
+        }
         return reader.nextLine().strip();
     }
 
@@ -65,7 +73,7 @@ final class ConsoleInput {
         try {
             return Integer.parseInt(required(prompt));
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Enter a whole number for " + prompt.toLowerCase(Locale.ROOT) + ".");
+            throw new IllegalArgumentException("Enter a whole number (" + prompt.toLowerCase(Locale.ROOT) + ").");
         }
     }
 
