@@ -3,6 +3,7 @@ package com.hotelhub.service;
 import com.hotelhub.booking.Booking;
 import com.hotelhub.booking.BookingBuilder;
 import com.hotelhub.booking.Extra;
+import com.hotelhub.booking.InvalidBookingException;
 import com.hotelhub.booking.RoomNotAvailableException;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.Room;
@@ -10,6 +11,7 @@ import com.hotelhub.pricing.PricingService;
 import com.hotelhub.repository.BookingRepository;
 import com.hotelhub.repository.RoomRepository;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Set;
 
@@ -17,11 +19,34 @@ public class BookingService {
     private final BookingRepository bookings;
     private final RoomRepository rooms;
     private final PricingService pricing;
+    private final Clock clock;
 
-    public BookingService(BookingRepository bookings, RoomRepository rooms, PricingService pricing) {
+    public BookingService(BookingRepository bookings, RoomRepository rooms, PricingService pricing, Clock clock) {
         this.bookings = bookings;
         this.rooms = rooms;
         this.pricing = pricing;
+        this.clock = clock;
+    }
+
+    public void cancel(long id) {
+        findBooking(id).cancel();
+    }
+
+    public void checkIn(long id) {
+        findBooking(id).checkIn(LocalDate.now(clock));
+    }
+
+    public void checkOut(long id) {
+        findBooking(id).checkOut();
+    }
+
+    public void markNoShow(long id) {
+        findBooking(id).markNoShow(LocalDate.now(clock));
+    }
+
+    private Booking findBooking(long id) {
+        return bookings.findById(id)
+                .orElseThrow(() -> new InvalidBookingException("Booking " + id + " not found"));
     }
 
     public Booking createBooking(Guest guest, int roomNumber, LocalDate checkIn, LocalDate checkOut) {
