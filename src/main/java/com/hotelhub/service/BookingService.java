@@ -1,0 +1,58 @@
+package com.hotelhub.service;
+
+import com.hotelhub.booking.Booking;
+import com.hotelhub.booking.BookingBuilder;
+import com.hotelhub.booking.Extra;
+import com.hotelhub.booking.RoomNotAvailableException;
+import com.hotelhub.model.Guest;
+import com.hotelhub.model.Room;
+import com.hotelhub.repository.BookingRepository;
+import com.hotelhub.repository.RoomRepository;
+
+import java.time.LocalDate;
+import java.util.Set;
+
+public class BookingService {
+    private final BookingRepository bookings;
+    private final RoomRepository rooms;
+
+    public BookingService(BookingRepository bookings, RoomRepository rooms) {
+        this.bookings = bookings;
+        this.rooms = rooms;
+    }
+
+    public Booking createBooking(Guest guest, int roomNumber, LocalDate checkIn, LocalDate checkOut) {
+        return createBooking(guest, roomNumber, checkIn, checkOut, Set.of(), null);
+    }
+
+    public Booking createBooking(Guest guest, int roomNumber, LocalDate checkIn, LocalDate checkOut,
+                                 Set<Extra> extras, String specialRequests) {
+        Room room = rooms.findByNumber(roomNumber)
+                .orElseThrow(() -> new RoomNotAvailableException(roomNumber, "room not found"));
+
+        BookingBuilder builder = new BookingBuilder(bookings.nextId())
+                .guest(guest)
+                .room(room)
+                .checkIn(checkIn)
+                .checkOut(checkOut)
+                .specialRequests(specialRequests);
+        if (extras != null) {
+            extras.forEach(builder::extra);
+        }
+
+        Booking booking = builder.build();
+        ensureAvailable(booking);
+        bookings.save(booking);
+        return booking;
+    }
+
+    private void ensureAvailable(Booking requested) {
+        int number = requested.getRoom().getNumber();
+        for (Booking existing : bookings.findAll()) {
+            if (existing.getRoom().getNumber() == number
+                    && existing.getDates().overlaps(requested.getDates())) {
+                throw new RoomNotAvailableException(number, "already reserved for overlapping dates");
+            }
+        }
+    }
+}
