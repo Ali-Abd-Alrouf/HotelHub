@@ -1,21 +1,32 @@
 package com.hotelhub.ui;
 
 import com.hotelhub.booking.Extra;
+import com.hotelhub.booking.PaymentService;
+import com.hotelhub.booking.RefundService;
+import com.hotelhub.model.MembershipLevel;
 import com.hotelhub.model.Room;
+import com.hotelhub.payment.GlobalPayAdapter;
+import com.hotelhub.payment.PayFastAdapter;
 import com.hotelhub.pricing.AirportPickupDecorator;
 import com.hotelhub.pricing.ExtraBedDecorator;
+import com.hotelhub.pricing.GoldRefundPolicy;
 import com.hotelhub.pricing.LateCheckoutDecorator;
 import com.hotelhub.pricing.PricingPolicy;
 import com.hotelhub.pricing.PricingService;
 import com.hotelhub.pricing.RamadanOfferPolicy;
 import com.hotelhub.pricing.StandardPricingPolicy;
+import com.hotelhub.pricing.StandardRefundPolicy;
+import com.hotelhub.repository.BookingRepository;
 import com.hotelhub.repository.InMemoryBookingRepository;
 import com.hotelhub.repository.InMemoryRoomRepository;
+import com.hotelhub.repository.RoomRepository;
 import com.hotelhub.rooms.DoubleRoomCreator;
 import com.hotelhub.rooms.RoomLoader;
 import com.hotelhub.rooms.SingleRoomCreator;
 import com.hotelhub.rooms.SuiteRoomCreator;
 import com.hotelhub.service.BookingService;
+import com.thirdparty.GlobalPayGateway;
+import com.thirdparty.PayFastClient;
 
 import java.time.Clock;
 import java.util.Locale;
@@ -33,6 +44,28 @@ public class Main {
         ));
     }
 
+    public static PaymentService createPaymentService() {
+        // Demonstration values for the instructor's local SDKs only.
+        return new PaymentService(Map.of(
+                "PayFast", new PayFastAdapter(new PayFastClient(), "demo-merchant"),
+                "GlobalPay", new GlobalPayAdapter(new GlobalPayGateway(), "demo-token")
+        ), "PayFast");
+    }
+
+    public static RefundService createRefundService(Clock clock) {
+        var standard = new StandardRefundPolicy();
+        return new RefundService(clock, Map.of(
+                MembershipLevel.REGULAR, standard,
+                MembershipLevel.SILVER, standard,
+                MembershipLevel.GOLD, new GoldRefundPolicy()
+        ));
+    }
+
+    public static BookingService createBookingService(BookingRepository bookings, RoomRepository rooms,
+                                                       PricingService pricing, Clock clock) {
+        return new BookingService(bookings, rooms, pricing, clock, createPaymentService(), createRefundService(clock));
+    }
+
     public static void main(String[] args) {
         RoomLoader loader = new RoomLoader(Map.of(
                 "SINGLE", new SingleRoomCreator(),
@@ -43,7 +76,7 @@ public class Main {
         var rooms = new InMemoryRoomRepository(loader.load());
         var bookings = new InMemoryBookingRepository();
         var pricing = createPricingService();
-        var bookingService = new BookingService(bookings, rooms, pricing, Clock.systemDefaultZone());
+        var bookingService = createBookingService(bookings, rooms, pricing, Clock.systemDefaultZone());
 
         System.out.println("HotelHub - Hotel Booking System");
         for (Room room : rooms.findAll()) {

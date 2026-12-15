@@ -47,7 +47,7 @@ class BookingServiceTest {
     )).load());
     private final PricingService pricing = Main.createPricingService();
     private final Clock clock = Clock.fixed(Instant.parse("2025-03-10T12:00:00Z"), ZoneOffset.UTC);
-    private final BookingService service = new BookingService(bookings, rooms, pricing, clock);
+    private final BookingService service = Main.createBookingService(bookings, rooms, pricing, clock);
 
     @Test
     void l1RejectsMarch12To14WithoutChangingStoredBookings() {
@@ -93,7 +93,7 @@ class BookingServiceTest {
     @EnumSource(value = RoomStatus.class, names = {"AVAILABLE", "DIRTY", "OCCUPIED"})
     void reservesWithoutChangingPhysicalStatus(RoomStatus status) {
         Room room = new DoubleRoom(201, status);
-        BookingService local = new BookingService(bookings, new InMemoryRoomRepository(List.of(room)), pricing, clock);
+        BookingService local = Main.createBookingService(bookings, new InMemoryRoomRepository(List.of(room)), pricing, clock);
         local.createBooking(guest, 201, start, end);
         local.createBooking(guest, 201, end.plusDays(1), end.plusDays(3));
         assertEquals(status, room.getStatus());

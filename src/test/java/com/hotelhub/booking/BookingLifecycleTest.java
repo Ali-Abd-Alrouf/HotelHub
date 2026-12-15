@@ -7,6 +7,8 @@ import com.hotelhub.model.Money;
 import com.hotelhub.model.Room;
 import com.hotelhub.model.RoomStatus;
 import com.hotelhub.model.SingleRoom;
+import com.hotelhub.payment.PayFastAdapter;
+import com.thirdparty.PayFastClient;
 import com.hotelhub.repository.InMemoryBookingRepository;
 import com.hotelhub.repository.InMemoryRoomRepository;
 import com.hotelhub.service.BookingService;
@@ -41,13 +43,13 @@ class BookingLifecycleTest {
 
     private BookingService on(LocalDate date) {
         Clock clock = Clock.fixed(date.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        return new BookingService(bookings, rooms, Main.createPricingService(), clock);
+        return Main.createBookingService(bookings, rooms, Main.createPricingService(), clock);
     }
 
     private void confirm() {
         booking.pay(() -> {
             assertEquals("PENDING", booking.getStatus());
-            return true;
+            return new PayFastAdapter(new PayFastClient(), "test").pay(total, "Booking-" + id);
         });
         assertEquals("CONFIRMED", booking.getStatus());
     }
@@ -115,7 +117,7 @@ class BookingLifecycleTest {
 
     @Test
     void failedPaymentLeavesPendingAndAllowsRetry() {
-        rejected("pay", () -> booking.pay(() -> false));
+        rejected("pay", () -> booking.pay(() -> null));
         assertThrows(IllegalStateException.class, () -> booking.pay(() -> {
             throw new IllegalStateException("Processor unavailable");
         }));
@@ -141,8 +143,8 @@ class BookingLifecycleTest {
     @Test
     void confirmedCancellationRequiresCompletedRefundHandling() {
         confirm();
-        rejected("cancel", () -> service.cancel(id));
-        rejected("cancel", () -> booking.cancel(() -> false));
+        rejected("cancel", () -> booking.cancel(null));
+        rejected("cancel", () -> booking.cancel(() -> null));
         assertThrows(IllegalStateException.class, () -> booking.cancel(() -> {
             throw new IllegalStateException("Refund unavailable");
         }));
@@ -150,7 +152,7 @@ class BookingLifecycleTest {
         assertOverlapBlocked();
         booking.cancel(() -> {
             assertEquals("CONFIRMED", booking.getStatus());
-            return true;
+            return total;
         });
         verifyTerminal("CANCELLED", AVAILABLE);
     }
