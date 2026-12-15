@@ -48,7 +48,7 @@ final class FinancialScenarios {
                     return pay(fixture, fixture.p1());
                 }),
                 evaluate("Y2", "GlobalPay limit",
-                        "3784.50 USD, GlobalPay payment failed: DECLINED: over limit, PENDING", this::decline),
+                        "3784.50 USD, Payment declined: transaction limit exceeded, PENDING", this::decline),
                 evaluate("Y3", "Retry Y2", "PayFast 3784.50 USD, CONFIRMED", () -> {
                     retry.service.selectGateway("PayFast");
                     return pay(retry, suite);

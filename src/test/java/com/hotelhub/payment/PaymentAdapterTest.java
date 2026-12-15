@@ -37,7 +37,27 @@ class PaymentAdapterTest {
         assertTrue(receipt.transactionId().orElseThrow().startsWith("GP-"));
         var error = assertThrows(PaymentException.class,
                 () -> global.pay(new Money(new BigDecimal("3000.01")), "booking"));
-        assertTrue(error.getMessage().contains("limit"));
+        assertEquals("Payment declined: transaction limit exceeded", error.getMessage());
+    }
+
+    @Test
+    void globalPayInvalidAmountIsTranslated() {
+        var error = assertThrows(PaymentException.class, () -> global.pay(new Money(0), "booking"));
+        assertEquals("Payment declined: invalid amount", error.getMessage());
+    }
+
+    @Test
+    void globalPayUnknownErrorHidesInternalDetails() {
+        GlobalPayGateway failing = new GlobalPayGateway() {
+            @Override
+            public String charge(String token, BigDecimal amount, String currency, String reference)
+                    throws GlobalPayException {
+                throw new GlobalPayException("Internal gateway failure #987");
+            }
+        };
+        PaymentGateway gateway = new GlobalPayAdapter(failing, "demo");
+        var error = assertThrows(PaymentException.class, () -> gateway.pay(new Money(100), "booking"));
+        assertEquals("Payment could not be processed", error.getMessage());
     }
 
     @Test
@@ -58,6 +78,7 @@ class PaymentAdapterTest {
         };
         PaymentGateway gateway = new GlobalPayAdapter(declining, "demo");
         PaymentReceipt receipt = gateway.pay(new Money(100), "booking");
-        assertThrows(RefundException.class, () -> gateway.refund(receipt, new Money(100)));
+        var error = assertThrows(RefundException.class, () -> gateway.refund(receipt, new Money(100)));
+        assertEquals("Refund could not be processed", error.getMessage());
     }
 }

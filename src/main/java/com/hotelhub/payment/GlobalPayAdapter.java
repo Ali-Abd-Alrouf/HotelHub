@@ -21,8 +21,18 @@ public final class GlobalPayAdapter implements PaymentGateway {
             String id = client.charge(apiToken, amount.amount(), "USD", reference);
             return new PaymentReceipt(this, reference, amount, Optional.of(id));
         } catch (GlobalPayException e) {
-            throw new PaymentException("GlobalPay payment failed: " + e.getMessage());
+            throw new PaymentException(paymentMessage(e.getMessage()));
         }
+    }
+
+    private static String paymentMessage(String message) {
+        if ("DECLINED: over limit".equals(message)) {
+            return "Payment declined: transaction limit exceeded";
+        }
+        if ("DECLINED: invalid amount".equals(message)) {
+            return "Payment declined: invalid amount";
+        }
+        return "Payment could not be processed";
     }
 
     @Override
@@ -33,7 +43,7 @@ public final class GlobalPayAdapter implements PaymentGateway {
         try {
             client.refund(apiToken, id, amount.amount());
         } catch (GlobalPayException e) {
-            throw new RefundException("GlobalPay refund failed: " + e.getMessage());
+            throw new RefundException("Refund could not be processed");
         }
     }
 }

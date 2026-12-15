@@ -41,7 +41,7 @@ class AcceptanceScenarioRunnerTest {
         assertEquals("266.22 USD", actual.get("P4"));
         assertEquals(actual.get("P2"), actual.get("P5"));
         assertEquals("PayFast 174.00 USD, CONFIRMED", actual.get("Y1"));
-        assertEquals("3784.50 USD, GlobalPay payment failed: DECLINED: over limit, PENDING", actual.get("Y2"));
+        assertEquals("3784.50 USD, Payment declined: transaction limit exceeded, PENDING", actual.get("Y2"));
         assertEquals("PayFast 3784.50 USD, CONFIRMED", actual.get("Y3"));
         assertEquals("174.00 USD, CANCELLED", actual.get("R1"));
         assertEquals("87.00 USD, CANCELLED", actual.get("R2"));

@@ -140,7 +140,7 @@ class ConsoleApplicationTest {
     void providerDeclineCanBeRetriedOnSameBooking() {
         String output = run("3", "3", "2", "0", "1", booking(301, "2026-11-01", "2026-11-21"),
                 "4", "1", "3", "0", "3", "3", "1", "0", "1", "4", "1", "0", "0");
-        contains(output, "Payment provider: GlobalPay", "GlobalPay payment failed", "over limit",
+        contains(output, "Payment provider: GlobalPay", "Payment declined: transaction limit exceeded",
                 "3784.50 USD", "Payment successful via PayFast", "Room 301 | CONFIRMED");
         assertEquals(2, occurrences(output, "Room 301 | PENDING"));
     }
