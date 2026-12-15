@@ -7,6 +7,9 @@ import com.hotelhub.booking.InvalidBookingException;
 import com.hotelhub.booking.PaymentService;
 import com.hotelhub.booking.RefundService;
 import com.hotelhub.booking.RoomNotAvailableException;
+import com.hotelhub.events.BookingEvent;
+import com.hotelhub.events.BookingEvent.Action;
+import com.hotelhub.events.BookingEvents;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.Room;
 import com.hotelhub.payment.PaymentReceipt;
@@ -17,6 +20,7 @@ import com.hotelhub.repository.RoomRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Set;
+import java.util.UUID;
 
 public class BookingService {
     private final BookingRepository bookings;
@@ -25,15 +29,17 @@ public class BookingService {
     private final Clock clock;
     private final PaymentService payments;
     private final RefundService refunds;
+    private final BookingEvents events;
 
     public BookingService(BookingRepository bookings, RoomRepository rooms, PricingService pricing,
-                          Clock clock, PaymentService payments, RefundService refunds) {
+                          Clock clock, PaymentService payments, RefundService refunds, BookingEvents events) {
         this.bookings = bookings;
         this.rooms = rooms;
         this.pricing = pricing;
         this.clock = clock;
         this.payments = payments;
         this.refunds = refunds;
+        this.events = events;
     }
 
     public void selectGateway(String name) {
@@ -41,23 +47,48 @@ public class BookingService {
     }
 
     public PaymentReceipt pay(long id) {
-        return payments.pay(findBooking(id));
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        PaymentReceipt receipt = payments.pay(booking);
+        publish(booking, previous, Action.PAYMENT_CONFIRMED);
+        return receipt;
     }
 
     public void cancel(long id) {
-        refunds.cancel(findBooking(id));
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        refunds.cancel(booking);
+        publish(booking, previous, Action.CANCELLED);
     }
 
     public void checkIn(long id) {
-        findBooking(id).checkIn(LocalDate.now(clock));
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        booking.checkIn(LocalDate.now(clock));
+        publish(booking, previous, Action.CHECKED_IN);
     }
 
-    public void checkOut(long id) {
-        findBooking(id).checkOut();
+    public UUID checkOut(long id) {
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        booking.checkOut();
+        return publish(booking, previous, Action.CHECKED_OUT);
     }
 
     public void markNoShow(long id) {
-        findBooking(id).markNoShow(LocalDate.now(clock));
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        booking.markNoShow(LocalDate.now(clock));
+        publish(booking, previous, Action.NO_SHOW);
+    }
+
+    private UUID publish(Booking booking, String previous, Action action) {
+        Guest guest = booking.getGuest();
+        UUID eventId = UUID.randomUUID();
+        events.publish(new BookingEvent(eventId, booking.getId(), guest.getEmail(),
+                guest.hasPhone() ? guest.getPhone() : null, booking.getRoom().getNumber(),
+                previous, booking.getStatus(), action, clock.instant()));
+        return eventId;
     }
 
     private Booking findBooking(long id) {
@@ -87,6 +118,7 @@ public class BookingService {
         Booking booking = builder.build();
         ensureAvailable(booking);
         bookings.save(booking);
+        publish(booking, null, Action.CREATED);
         return booking;
     }
 
