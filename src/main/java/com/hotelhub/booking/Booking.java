@@ -9,7 +9,6 @@ import com.hotelhub.pricing.PricingService;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 public final class Booking {
@@ -22,6 +21,7 @@ public final class Booking {
     private final Money total;
     private BookingState state = new PendingState();
     private PaymentReceipt receipt;
+    private Money refundedAmount = new Money(0);
 
     Booking(long id, Guest guest, Room room, DateRange dates, Set<Extra> extras,
             String specialRequests, PricingService pricing) {
@@ -73,12 +73,23 @@ public final class Booking {
         return Optional.ofNullable(receipt);
     }
 
-    void cancel(BooleanSupplier refund) {
-        state = state.cancel(refund);
+    void cancel(Supplier<Money> refund) {
+        state = state.cancel(refund == null ? null : () -> {
+            Money amount = refund.get();
+            if (amount == null) {
+                return false;
+            }
+            refundedAmount = amount;
+            return true;
+        });
     }
 
-    public void cancel() {
-        cancel(null);
+    public Money getRefundedAmount() {
+        return refundedAmount;
+    }
+
+    public boolean hasPositiveRefund() {
+        return refundedAmount.amount().signum() > 0;
     }
 
     public void checkIn(LocalDate today) {

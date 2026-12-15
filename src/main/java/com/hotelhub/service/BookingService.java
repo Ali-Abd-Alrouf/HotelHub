@@ -4,9 +4,12 @@ import com.hotelhub.booking.Booking;
 import com.hotelhub.booking.BookingBuilder;
 import com.hotelhub.booking.Extra;
 import com.hotelhub.booking.InvalidBookingException;
+import com.hotelhub.booking.PaymentService;
+import com.hotelhub.booking.RefundService;
 import com.hotelhub.booking.RoomNotAvailableException;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.Room;
+import com.hotelhub.payment.PaymentReceipt;
 import com.hotelhub.pricing.PricingService;
 import com.hotelhub.repository.BookingRepository;
 import com.hotelhub.repository.RoomRepository;
@@ -20,16 +23,29 @@ public class BookingService {
     private final RoomRepository rooms;
     private final PricingService pricing;
     private final Clock clock;
+    private final PaymentService payments;
+    private final RefundService refunds;
 
-    public BookingService(BookingRepository bookings, RoomRepository rooms, PricingService pricing, Clock clock) {
+    public BookingService(BookingRepository bookings, RoomRepository rooms, PricingService pricing,
+                          Clock clock, PaymentService payments, RefundService refunds) {
         this.bookings = bookings;
         this.rooms = rooms;
         this.pricing = pricing;
         this.clock = clock;
+        this.payments = payments;
+        this.refunds = refunds;
+    }
+
+    public void selectGateway(String name) {
+        payments.selectGateway(name);
+    }
+
+    public PaymentReceipt pay(long id) {
+        return payments.pay(findBooking(id));
     }
 
     public void cancel(long id) {
-        findBooking(id).cancel();
+        refunds.cancel(findBooking(id));
     }
 
     public void checkIn(long id) {

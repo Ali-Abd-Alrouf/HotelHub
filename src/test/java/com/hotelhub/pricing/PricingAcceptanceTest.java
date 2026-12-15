@@ -34,7 +34,7 @@ class PricingAcceptanceTest {
     private final InMemoryRoomRepository rooms = new InMemoryRoomRepository(List.of(
             new SingleRoom(101, AVAILABLE), new DoubleRoom(201, AVAILABLE), new SuiteRoom(301, AVAILABLE)));
     private final Clock clock = Clock.fixed(Instant.parse("2026-03-10T12:00:00Z"), ZoneOffset.UTC);
-    private final BookingService service = new BookingService(bookings, rooms, pricing, clock);
+    private final BookingService service = Main.createBookingService(bookings, rooms, pricing, clock);
 
     private Booking reserve(MembershipLevel level, int number, int month, int day, int nights, Extra... extras) {
         Guest guest = new Guest("Lina", new Email("lina@example.com"), null, level);

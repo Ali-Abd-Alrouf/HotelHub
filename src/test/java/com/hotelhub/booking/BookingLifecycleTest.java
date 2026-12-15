@@ -43,7 +43,7 @@ class BookingLifecycleTest {
 
     private BookingService on(LocalDate date) {
         Clock clock = Clock.fixed(date.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        return new BookingService(bookings, rooms, Main.createPricingService(), clock);
+        return Main.createBookingService(bookings, rooms, Main.createPricingService(), clock);
     }
 
     private void confirm() {
@@ -143,8 +143,8 @@ class BookingLifecycleTest {
     @Test
     void confirmedCancellationRequiresCompletedRefundHandling() {
         confirm();
-        rejected("cancel", () -> service.cancel(id));
-        rejected("cancel", () -> booking.cancel(() -> false));
+        rejected("cancel", () -> booking.cancel(null));
+        rejected("cancel", () -> booking.cancel(() -> null));
         assertThrows(IllegalStateException.class, () -> booking.cancel(() -> {
             throw new IllegalStateException("Refund unavailable");
         }));
@@ -152,7 +152,7 @@ class BookingLifecycleTest {
         assertOverlapBlocked();
         booking.cancel(() -> {
             assertEquals("CONFIRMED", booking.getStatus());
-            return true;
+            return total;
         });
         verifyTerminal("CANCELLED", AVAILABLE);
     }
