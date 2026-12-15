@@ -15,6 +15,17 @@ public final class PaymentService {
         selectGateway(initialGateway);
     }
 
+    public String activeGatewayName() {
+        return gatewayName(active);
+    }
+
+    public String gatewayName(PaymentGateway gateway) {
+        return gateways.entrySet().stream()
+                .filter(entry -> entry.getValue() == gateway)
+                .map(Map.Entry::getKey)
+                .findFirst().orElseThrow(() -> new PaymentException("Unregistered payment gateway"));
+    }
+
     public void selectGateway(String name) {
         PaymentGateway gateway = gateways.get(name);
         if (gateway == null) {
