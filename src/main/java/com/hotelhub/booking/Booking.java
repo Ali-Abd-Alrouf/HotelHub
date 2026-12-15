@@ -3,11 +3,14 @@ package com.hotelhub.booking;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.Money;
 import com.hotelhub.model.Room;
+import com.hotelhub.payment.PaymentReceipt;
 import com.hotelhub.pricing.PricingService;
 
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 public final class Booking {
     private final long id;
@@ -18,6 +21,7 @@ public final class Booking {
     private final String specialRequests;
     private final Money total;
     private BookingState state = new PendingState();
+    private PaymentReceipt receipt;
 
     Booking(long id, Guest guest, Room room, DateRange dates, Set<Extra> extras,
             String specialRequests, PricingService pricing) {
@@ -54,8 +58,19 @@ public final class Booking {
     }
 
     // Only the eligible state invokes the financial operation.
-    void pay(BooleanSupplier charge) {
-        state = state.pay(charge);
+    void pay(Supplier<PaymentReceipt> charge) {
+        state = state.pay(() -> {
+            PaymentReceipt payment = charge.get();
+            if (payment == null) {
+                return false;
+            }
+            receipt = payment;
+            return true;
+        });
+    }
+
+    public Optional<PaymentReceipt> getPaymentReceipt() {
+        return Optional.ofNullable(receipt);
     }
 
     void cancel(BooleanSupplier refund) {

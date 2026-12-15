@@ -7,6 +7,8 @@ import com.hotelhub.model.Money;
 import com.hotelhub.model.Room;
 import com.hotelhub.model.RoomStatus;
 import com.hotelhub.model.SingleRoom;
+import com.hotelhub.payment.PayFastAdapter;
+import com.thirdparty.PayFastClient;
 import com.hotelhub.repository.InMemoryBookingRepository;
 import com.hotelhub.repository.InMemoryRoomRepository;
 import com.hotelhub.service.BookingService;
@@ -47,7 +49,7 @@ class BookingLifecycleTest {
     private void confirm() {
         booking.pay(() -> {
             assertEquals("PENDING", booking.getStatus());
-            return true;
+            return new PayFastAdapter(new PayFastClient(), "test").pay(total, "Booking-" + id);
         });
         assertEquals("CONFIRMED", booking.getStatus());
     }
@@ -115,7 +117,7 @@ class BookingLifecycleTest {
 
     @Test
     void failedPaymentLeavesPendingAndAllowsRetry() {
-        rejected("pay", () -> booking.pay(() -> false));
+        rejected("pay", () -> booking.pay(() -> null));
         assertThrows(IllegalStateException.class, () -> booking.pay(() -> {
             throw new IllegalStateException("Processor unavailable");
         }));
