@@ -34,6 +34,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 final class ScenarioFixture {
     final RoomRepository rooms = Main.loadRooms();
+    final InMemoryBookingRepository bookings = new InMemoryBookingRepository();
     final PricingService pricing = Main.createPricingService();
     final PaymentService payments = Main.createPaymentService();
     final AuditLog audit = new AuditLog();
@@ -45,7 +46,7 @@ final class ScenarioFixture {
     ScenarioFixture(LocalDate today) {
         Clock clock = Clock.fixed(today.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
         history = new CommandHistory(audit, clock);
-        service = Main.createBookingService(new InMemoryBookingRepository(), rooms, pricing, clock,
+        service = Main.createBookingService(bookings, rooms, pricing, clock,
                 housekeeping, audit, payments, new PrintStream(notifications, true, UTF_8), System.err);
     }
 
