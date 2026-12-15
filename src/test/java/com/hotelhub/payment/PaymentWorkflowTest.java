@@ -6,6 +6,7 @@ import com.hotelhub.booking.InvalidStateTransitionException;
 import com.hotelhub.booking.PaymentService;
 import com.hotelhub.booking.RefundService;
 import com.hotelhub.booking.RoomNotAvailableException;
+import com.hotelhub.events.BookingEvents;
 import com.hotelhub.model.Email;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.MembershipLevel;
@@ -102,7 +103,7 @@ class PaymentWorkflowTest {
         LocalDate today = LocalDate.of(2026, month, day);
         Clock clock = Clock.fixed(today.atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
         return new BookingService(bookings, rooms, Main.createPricingService(), clock,
-                payments, Main.createRefundService(clock));
+                payments, Main.createRefundService(clock), new BookingEvents(System.err));
     }
 
     private Guest guest(MembershipLevel level) {

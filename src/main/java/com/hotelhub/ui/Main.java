@@ -3,6 +3,11 @@ package com.hotelhub.ui;
 import com.hotelhub.booking.Extra;
 import com.hotelhub.booking.PaymentService;
 import com.hotelhub.booking.RefundService;
+import com.hotelhub.events.AuditLog;
+import com.hotelhub.events.BookingEvents;
+import com.hotelhub.events.EmailListener;
+import com.hotelhub.events.Housekeeping;
+import com.hotelhub.events.SmsListener;
 import com.hotelhub.model.MembershipLevel;
 import com.hotelhub.model.Room;
 import com.hotelhub.payment.GlobalPayAdapter;
@@ -18,6 +23,7 @@ import com.hotelhub.pricing.StandardPricingPolicy;
 import com.hotelhub.pricing.StandardRefundPolicy;
 import com.hotelhub.repository.BookingRepository;
 import com.hotelhub.repository.InMemoryBookingRepository;
+import com.hotelhub.repository.InMemoryCleaningTaskRepository;
 import com.hotelhub.repository.InMemoryRoomRepository;
 import com.hotelhub.repository.RoomRepository;
 import com.hotelhub.rooms.DoubleRoomCreator;
@@ -63,7 +69,15 @@ public class Main {
 
     public static BookingService createBookingService(BookingRepository bookings, RoomRepository rooms,
                                                        PricingService pricing, Clock clock) {
-        return new BookingService(bookings, rooms, pricing, clock, createPaymentService(), createRefundService(clock));
+        var events = new BookingEvents(System.err);
+        var housekeeping = new Housekeeping(rooms, new InMemoryCleaningTaskRepository());
+        var audit = new AuditLog();
+        events.register(audit);
+        events.register(housekeeping);
+        events.register(new EmailListener(System.out));
+        events.register(new SmsListener(System.out));
+        return new BookingService(bookings, rooms, pricing, clock, createPaymentService(),
+                createRefundService(clock), events);
     }
 
     public static void main(String[] args) {
