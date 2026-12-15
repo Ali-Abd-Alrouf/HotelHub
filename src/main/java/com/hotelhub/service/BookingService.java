@@ -6,6 +6,7 @@ import com.hotelhub.booking.Extra;
 import com.hotelhub.booking.RoomNotAvailableException;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.Room;
+import com.hotelhub.pricing.PricingService;
 import com.hotelhub.repository.BookingRepository;
 import com.hotelhub.repository.RoomRepository;
 
@@ -15,10 +16,12 @@ import java.util.Set;
 public class BookingService {
     private final BookingRepository bookings;
     private final RoomRepository rooms;
+    private final PricingService pricing;
 
-    public BookingService(BookingRepository bookings, RoomRepository rooms) {
+    public BookingService(BookingRepository bookings, RoomRepository rooms, PricingService pricing) {
         this.bookings = bookings;
         this.rooms = rooms;
+        this.pricing = pricing;
     }
 
     public Booking createBooking(Guest guest, int roomNumber, LocalDate checkIn, LocalDate checkOut) {
@@ -30,7 +33,7 @@ public class BookingService {
         Room room = rooms.findByNumber(roomNumber)
                 .orElseThrow(() -> new RoomNotAvailableException(roomNumber, "room not found"));
 
-        BookingBuilder builder = new BookingBuilder(bookings.nextId())
+        BookingBuilder builder = new BookingBuilder(bookings.nextId(), pricing)
                 .guest(guest)
                 .room(room)
                 .checkIn(checkIn)

@@ -1,5 +1,6 @@
 package com.hotelhub.repository;
 
+import com.hotelhub.ui.Main;
 import com.hotelhub.booking.Booking;
 import com.hotelhub.booking.BookingBuilder;
 import com.hotelhub.booking.InvalidBookingException;
@@ -22,7 +23,7 @@ class RepositoryTest {
 
     private Booking booking(long id) {
         Guest guest = new Guest("Lina", new Email("lina@example.com"), null, MembershipLevel.REGULAR);
-        return new BookingBuilder(id).room(room).guest(guest)
+        return new BookingBuilder(id, Main.createPricingService()).room(room).guest(guest)
                 .checkIn(LocalDate.of(2025, 3, 10)).checkOut(LocalDate.of(2025, 3, 13)).build();
     }
 

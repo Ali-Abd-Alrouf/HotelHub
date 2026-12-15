@@ -1,7 +1,9 @@
 package com.hotelhub.booking;
 
 import com.hotelhub.model.Guest;
+import com.hotelhub.model.Money;
 import com.hotelhub.model.Room;
+import com.hotelhub.pricing.PricingService;
 
 import java.util.Set;
 
@@ -12,8 +14,10 @@ public final class Booking {
     private final DateRange dates;
     private final Set<Extra> extras;
     private final String specialRequests;
+    private final Money total;
 
-    Booking(long id, Guest guest, Room room, DateRange dates, Set<Extra> extras, String specialRequests) {
+    Booking(long id, Guest guest, Room room, DateRange dates, Set<Extra> extras,
+            String specialRequests, PricingService pricing) {
         if (id <= 0) {
             throw new InvalidBookingException("Booking ID must be positive");
         }
@@ -35,6 +39,11 @@ public final class Booking {
         this.dates = dates;
         this.extras = Set.copyOf(extras);
         this.specialRequests = specialRequests;
+        this.total = pricing.calculateTotal(room, dates, guest.getMembership(), this.extras);
+    }
+
+    public Money getTotal() {
+        return total;
     }
 
     public long getId() {
