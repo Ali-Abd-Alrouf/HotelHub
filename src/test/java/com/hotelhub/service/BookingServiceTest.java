@@ -1,5 +1,7 @@
 package com.hotelhub.service;
 
+import com.hotelhub.pricing.PricingService;
+import com.hotelhub.ui.Main;
 import com.hotelhub.booking.Booking;
 import com.hotelhub.booking.BookingBuilder;
 import com.hotelhub.booking.Extra;
@@ -40,7 +42,8 @@ class BookingServiceTest {
             "DOUBLE", new DoubleRoomCreator(),
             "SUITE", new SuiteRoomCreator()
     )).load());
-    private final BookingService service = new BookingService(bookings, rooms);
+    private final PricingService pricing = Main.createPricingService();
+    private final BookingService service = new BookingService(bookings, rooms, pricing);
 
     @Test
     void l1RejectsMarch12To14WithoutChangingStoredBookings() {
@@ -75,7 +78,7 @@ class BookingServiceTest {
     @Test
     void identicalDatesConflictEvenWithDistinctRoomObjects() {
         Room copy = new DoubleRoom(201, RoomStatus.AVAILABLE);
-        Booking original = new BookingBuilder(bookings.nextId()).guest(guest).room(copy)
+        Booking original = new BookingBuilder(bookings.nextId(), pricing).guest(guest).room(copy)
                 .checkIn(start).checkOut(end).build();
         bookings.save(original);
         assertThrows(RoomNotAvailableException.class, () -> service.createBooking(guest, 201, start, end));
@@ -86,7 +89,7 @@ class BookingServiceTest {
     @EnumSource(value = RoomStatus.class, names = {"AVAILABLE", "DIRTY", "OCCUPIED"})
     void reservesWithoutChangingPhysicalStatus(RoomStatus status) {
         Room room = new DoubleRoom(201, status);
-        BookingService local = new BookingService(bookings, new InMemoryRoomRepository(List.of(room)));
+        BookingService local = new BookingService(bookings, new InMemoryRoomRepository(List.of(room)), pricing);
         local.createBooking(guest, 201, start, end);
         local.createBooking(guest, 201, end.plusDays(1), end.plusDays(3));
         assertEquals(status, room.getStatus());

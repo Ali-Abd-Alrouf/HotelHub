@@ -2,6 +2,7 @@ package com.hotelhub.booking;
 
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.Room;
+import com.hotelhub.pricing.PricingService;
 
 import java.time.LocalDate;
 import java.util.EnumSet;
@@ -9,6 +10,7 @@ import java.util.Set;
 
 public final class BookingBuilder {
     private final long id;
+    private final PricingService pricing;
     private Guest guest;
     private Room room;
     private LocalDate checkIn;
@@ -16,8 +18,9 @@ public final class BookingBuilder {
     private final Set<Extra> extras = EnumSet.noneOf(Extra.class);
     private String specialRequests;
 
-    public BookingBuilder(long id) {
+    public BookingBuilder(long id, PricingService pricing) {
         this.id = id;
+        this.pricing = pricing;
     }
 
     public BookingBuilder guest(Guest guest) {
@@ -67,6 +70,6 @@ public final class BookingBuilder {
 
     public Booking build() {
         DateRange dates = new DateRange(checkIn, checkOut);
-        return new Booking(id, guest, room, dates, extras, specialRequests);
+        return new Booking(id, guest, room, dates, extras, specialRequests, pricing);
     }
 }

@@ -1,5 +1,6 @@
 package com.hotelhub.booking;
 
+import com.hotelhub.ui.Main;
 import com.hotelhub.model.DoubleRoom;
 import com.hotelhub.model.Email;
 import com.hotelhub.model.Guest;
@@ -21,7 +22,8 @@ class BookingBuilderTest {
     private final LocalDate end = start.plusDays(3);
 
     private BookingBuilder builder() {
-        return new BookingBuilder(7).guest(guest).room(room).checkIn(start).checkOut(end);
+        return new BookingBuilder(7, Main.createPricingService())
+                .guest(guest).room(room).checkIn(start).checkOut(end);
     }
 
     @Test
