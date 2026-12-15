@@ -10,6 +10,7 @@ import com.hotelhub.booking.RoomNotAvailableException;
 import com.hotelhub.events.BookingEvent;
 import com.hotelhub.events.BookingEvent.Action;
 import com.hotelhub.events.BookingEvents;
+import com.hotelhub.events.Housekeeping;
 import com.hotelhub.model.Guest;
 import com.hotelhub.model.Room;
 import com.hotelhub.payment.PaymentReceipt;
@@ -54,25 +55,28 @@ public class BookingService {
         return receipt;
     }
 
-    public void cancel(long id) {
+    public UUID cancel(long id) {
         Booking booking = findBooking(id);
         String previous = booking.getStatus();
-        refunds.cancel(booking);
+        UUID cancellation = refunds.cancel(booking);
         publish(booking, previous, Action.CANCELLED);
+        return cancellation;
     }
 
-    public void checkIn(long id) {
+    public UUID checkIn(long id) {
         Booking booking = findBooking(id);
         String previous = booking.getStatus();
-        booking.checkIn(LocalDate.now(clock));
+        UUID checkedIn = booking.checkIn(LocalDate.now(clock));
         publish(booking, previous, Action.CHECKED_IN);
+        return checkedIn;
     }
 
     public UUID checkOut(long id) {
         Booking booking = findBooking(id);
         String previous = booking.getStatus();
-        booking.checkOut();
-        return publish(booking, previous, Action.CHECKED_OUT);
+        UUID checkout = booking.checkOut();
+        publish(booking, previous, Action.CHECKED_OUT, checkout, booking.getStatus());
+        return checkout;
     }
 
     public void markNoShow(long id) {
@@ -82,16 +86,18 @@ public class BookingService {
         publish(booking, previous, Action.NO_SHOW);
     }
 
-    private UUID publish(Booking booking, String previous, Action action) {
-        Guest guest = booking.getGuest();
-        UUID eventId = UUID.randomUUID();
-        events.publish(new BookingEvent(eventId, booking.getId(), guest.getEmail(),
-                guest.hasPhone() ? guest.getPhone() : null, booking.getRoom().getNumber(),
-                previous, booking.getStatus(), action, clock.instant()));
-        return eventId;
+    private void publish(Booking booking, String previous, Action action) {
+        publish(booking, previous, action, UUID.randomUUID(), booking.getStatus());
     }
 
-    private Booking findBooking(long id) {
+    private void publish(Booking booking, String previous, Action action, UUID eventId, String result) {
+        Guest guest = booking.getGuest();
+        events.publish(new BookingEvent(eventId, booking.getId(), guest.getEmail(),
+                guest.hasPhone() ? guest.getPhone() : null, booking.getRoom().getNumber(),
+                previous, result, action, clock.instant()));
+    }
+
+    public Booking findBooking(long id) {
         return bookings.findById(id)
                 .orElseThrow(() -> new InvalidBookingException("Booking " + id + " not found"));
     }
@@ -122,8 +128,58 @@ public class BookingService {
         return booking;
     }
 
+    public void requireCurrentState(long id, UUID expected) {
+        findBooking(id).requireCurrentState(expected);
+    }
+
+    public void undoCreation(Booking original) {
+        if (findBooking(original.getId()) != original) {
+            throw new InvalidBookingException("The original reservation has been replaced");
+        }
+        original.requireRemovable();
+        bookings.remove(original.getId());
+        publish(original, original.getStatus(), Action.CREATION_UNDONE, UUID.randomUUID(), "REMOVED");
+    }
+
+    public void restoreCreation(Booking original) {
+        original.requireRemovable();
+        ensureAvailable(original);
+        bookings.save(original);
+        publish(original, null, Action.CREATION_RESTORED);
+    }
+
+    public void undoCheckIn(long id, UUID expected) {
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        booking.undoCheckIn(expected);
+        publish(booking, previous, Action.CHECK_IN_UNDONE);
+    }
+
+    public void undoCheckOut(long id, UUID checkout, Housekeeping housekeeping) {
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        booking.validateCheckoutUndo(checkout);
+        ensureAvailable(booking);
+        housekeeping.withdrawCheckoutTask(checkout, id, booking.getRoom());
+        booking.undoCheckOut(checkout);
+        publish(booking, previous, Action.CHECK_OUT_UNDONE);
+    }
+
+    public UUID undoCancellation(long id, UUID expected) {
+        Booking booking = findBooking(id);
+        String previous = booking.getStatus();
+        booking.validateCancellationUndo(expected);
+        ensureAvailable(booking);
+        UUID restored = booking.undoCancellation(expected);
+        publish(booking, previous, Action.CANCELLATION_UNDONE);
+        return restored;
+    }
+
     private void ensureAvailable(Booking requested) {
         int number = requested.getRoom().getNumber();
+        if (rooms.findByNumber(number).orElse(null) != requested.getRoom() || !requested.getRoom().isBookable()) {
+            throw new RoomNotAvailableException(number, "original room is unavailable");
+        }
         for (Booking existing : bookings.findAll()) {
             if (existing.getRoom().getNumber() == number
                     && existing.blocksAvailability()

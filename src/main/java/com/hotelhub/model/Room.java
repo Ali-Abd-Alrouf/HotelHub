@@ -5,6 +5,7 @@ import java.util.Objects;
 public abstract class Room {
     private final int number;
     private RoomStatus status;
+    private long visit;
 
     protected Room(int number, RoomStatus status) {
         this.number = number;
@@ -31,6 +32,27 @@ public abstract class Room {
 
     public void checkIn() {
         transition(RoomStatus.AVAILABLE, RoomStatus.OCCUPIED);
+        visit++;
+    }
+
+    public long getVisit() {
+        return visit;
+    }
+
+    public void undoCheckIn(long expectedVisit) {
+        requireVisit(expectedVisit);
+        transition(RoomStatus.OCCUPIED, RoomStatus.AVAILABLE);
+    }
+
+    public void undoCheckOut(long expectedVisit) {
+        requireVisit(expectedVisit);
+        transition(RoomStatus.DIRTY, RoomStatus.OCCUPIED);
+    }
+
+    public void requireVisit(long expectedVisit) {
+        if (visit != expectedVisit) {
+            throw new IllegalStateException("Room " + number + " has been assigned to another stay");
+        }
     }
 
     public void checkOut() {

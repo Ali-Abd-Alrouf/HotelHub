@@ -8,6 +8,11 @@ final class PendingState extends BookingState {
     }
 
     @Override
+    void requireRemovable() {
+        // Only an unpaid pending reservation may be removed.
+    }
+
+    @Override
     BookingState pay(BooleanSupplier charge) {
         if (!charge.getAsBoolean()) {
             throw new InvalidStateTransitionException("pay", status(), "payment failed");
@@ -17,6 +22,6 @@ final class PendingState extends BookingState {
 
     @Override
     BookingState cancel(BooleanSupplier refund) {
-        return new CancelledState();
+        return new CancelledState(this);
     }
 }

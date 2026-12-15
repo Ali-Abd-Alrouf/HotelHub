@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.UUID;
 
 public final class RefundService {
     private final Clock clock;
@@ -20,8 +21,8 @@ public final class RefundService {
         this.policies = Map.copyOf(policies);
     }
 
-    public void cancel(Booking booking) {
-        booking.cancel(() -> processRefund(booking));
+    public UUID cancel(Booking booking) {
+        return booking.cancel(() -> processRefund(booking));
     }
 
     private Money processRefund(Booking booking) {

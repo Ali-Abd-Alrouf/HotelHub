@@ -3,6 +3,7 @@ package com.hotelhub.ui;
 import com.hotelhub.booking.Extra;
 import com.hotelhub.booking.PaymentService;
 import com.hotelhub.booking.RefundService;
+import com.hotelhub.command.CommandHistory;
 import com.hotelhub.events.AuditLog;
 import com.hotelhub.events.BookingEvents;
 import com.hotelhub.events.EmailListener;
@@ -69,9 +70,14 @@ public class Main {
 
     public static BookingService createBookingService(BookingRepository bookings, RoomRepository rooms,
                                                        PricingService pricing, Clock clock) {
-        var events = new BookingEvents(System.err);
         var housekeeping = new Housekeeping(rooms, new InMemoryCleaningTaskRepository());
-        var audit = new AuditLog();
+        return createBookingService(bookings, rooms, pricing, clock, housekeeping, new AuditLog());
+    }
+
+    public static BookingService createBookingService(BookingRepository bookings, RoomRepository rooms,
+                                                       PricingService pricing, Clock clock,
+                                                       Housekeeping housekeeping, AuditLog audit) {
+        var events = new BookingEvents(System.err);
         events.register(audit);
         events.register(housekeeping);
         events.register(new EmailListener(System.out));
@@ -90,7 +96,11 @@ public class Main {
         var rooms = new InMemoryRoomRepository(loader.load());
         var bookings = new InMemoryBookingRepository();
         var pricing = createPricingService();
-        var bookingService = createBookingService(bookings, rooms, pricing, Clock.systemDefaultZone());
+        var clock = Clock.systemDefaultZone();
+        var audit = new AuditLog();
+        var housekeeping = new Housekeeping(rooms, new InMemoryCleaningTaskRepository());
+        var bookingService = createBookingService(bookings, rooms, pricing, clock, housekeeping, audit);
+        var history = new CommandHistory(audit, clock);
 
         System.out.println("HotelHub - Hotel Booking System");
         for (Room room : rooms.findAll()) {
