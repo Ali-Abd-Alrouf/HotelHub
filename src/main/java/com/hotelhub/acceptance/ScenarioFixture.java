@@ -15,39 +15,40 @@ import com.hotelhub.model.Guest;
 import com.hotelhub.model.MembershipLevel;
 import com.hotelhub.model.Money;
 import com.hotelhub.pricing.PricingService;
-import com.hotelhub.repository.InMemoryBookingRepository;
-import com.hotelhub.repository.InMemoryCleaningTaskRepository;
+import com.hotelhub.repository.BookingRepository;
 import com.hotelhub.repository.RoomRepository;
 import com.hotelhub.service.BookingService;
-import com.hotelhub.ui.Main;
 
 import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.Set;
 
 import static com.hotelhub.booking.Extra.*;
 import static com.hotelhub.model.MembershipLevel.*;
-import static java.nio.charset.StandardCharsets.UTF_8;
 
-final class ScenarioFixture {
-    final RoomRepository rooms = Main.loadRooms();
-    final InMemoryBookingRepository bookings = new InMemoryBookingRepository();
-    final PricingService pricing = Main.createPricingService();
-    final PaymentService payments = Main.createPaymentService();
-    final AuditLog audit = new AuditLog();
-    final Housekeeping housekeeping = new Housekeeping(rooms, new InMemoryCleaningTaskRepository());
-    final ByteArrayOutputStream notifications = new ByteArrayOutputStream();
+public final class ScenarioFixture {
+    final RoomRepository rooms;
+    final BookingRepository bookings;
+    final PricingService pricing;
+    final PaymentService payments;
+    final AuditLog audit;
+    final Housekeeping housekeeping;
+    final ByteArrayOutputStream notifications;
     final BookingService service;
     final CommandHistory history;
 
-    ScenarioFixture(LocalDate today) {
-        Clock clock = Clock.fixed(today.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
-        history = new CommandHistory(audit, clock);
-        service = Main.createBookingService(bookings, rooms, pricing, clock,
-                housekeeping, audit, payments, new PrintStream(notifications, true, UTF_8), System.err);
+    public ScenarioFixture(RoomRepository rooms, BookingRepository bookings, PricingService pricing,
+            PaymentService payments, AuditLog audit, Housekeeping housekeeping,
+            ByteArrayOutputStream notifications, BookingService service, CommandHistory history) {
+        this.rooms = rooms;
+        this.bookings = bookings;
+        this.pricing = pricing;
+        this.payments = payments;
+        this.audit = audit;
+        this.housekeeping = housekeeping;
+        this.notifications = notifications;
+        this.service = service;
+        this.history = history;
     }
 
     static LocalDate date(int month, int day) {
