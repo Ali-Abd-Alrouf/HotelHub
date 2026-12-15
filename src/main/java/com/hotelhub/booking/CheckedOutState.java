@@ -14,6 +14,11 @@ final class CheckedOutState extends BookingState {
     }
 
     @Override
+    boolean countsForRevenue() {
+        return true;
+    }
+
+    @Override
     void validateCheckoutUndo(Room room) {
         room.requireVisit(visit);
         if (room.getStatus() != RoomStatus.DIRTY) {

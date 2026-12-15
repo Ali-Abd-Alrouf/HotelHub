@@ -22,6 +22,14 @@ abstract class BookingState {
         return true;
     }
 
+    boolean countsForOccupancy() {
+        return countsForRevenue();
+    }
+
+    boolean countsForRevenue() {
+        return false;
+    }
+
     void requireRemovable() {
         throw rejected("remove reservation");
     }

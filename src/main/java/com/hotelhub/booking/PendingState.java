@@ -8,6 +8,11 @@ final class PendingState extends BookingState {
     }
 
     @Override
+    boolean countsForOccupancy() {
+        return blocksAvailability();
+    }
+
+    @Override
     void requireRemovable() {
         // Only an unpaid pending reservation may be removed.
     }
